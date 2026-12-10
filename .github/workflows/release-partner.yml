@@ -1,4 +1,4 @@
-name: Build BAATLY Partner APK and AAB
+name: Build RideSaathi APK and AAB
 
 on:
   push:
@@ -12,12 +12,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: partner-${{ github.ref }}
+  group: ridesaathi-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build Partner APK and AAB
+    name: Build RideSaathi APK and AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -33,36 +33,36 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Find and Extract Partner ZIP
+      - name: Find and Extract Fixed RideSaathi ZIP
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          mapfile -t ZIP_FILES < <(
-            find "$GITHUB_WORKSPACE" -maxdepth 2 -type f -iname 'RideSaathi-Android-Source.zip' \
-              -not -path '*/.git/*' \
-              -not -path '*/.partner-build-src/*' | sort
-          )
+          SOURCE_ZIP="$GITHUB_WORKSPACE/RideSaathi-Android-Source-Fixed.zip"
 
-          if [ "${#ZIP_FILES[@]}" -ne 1 ]; then
-            echo "::error::Keep exactly one Partner ZIP in the repository. Found: ${#ZIP_FILES[@]}"
-            printf '%s\n' "${ZIP_FILES[@]}"
+          if [ ! -f "$SOURCE_ZIP" ]; then
+            echo "::error::Upload RideSaathi-Android-Source-Fixed.zip to the repository root."
+            find "$GITHUB_WORKSPACE" -maxdepth 3 -type f -iname '*.zip' -not -path '*/.git/*' -print
             exit 1
           fi
 
-          EXTRACT_DIR="$GITHUB_WORKSPACE/.partner-build-src"
+          EXTRACT_DIR="$GITHUB_WORKSPACE/.ridesaathi-build-src"
           rm -rf "$EXTRACT_DIR"
           mkdir -p "$EXTRACT_DIR"
-          unzip -q "${ZIP_FILES[0]}" -d "$EXTRACT_DIR"
+          unzip -q "$SOURCE_ZIP" -d "$EXTRACT_DIR"
 
-          WRAPPER=$(find "$EXTRACT_DIR" -type f -name gradlew \
-            -not -path '*/build/*' -print -quit)
+          mapfile -t WRAPPERS < <(
+            find "$EXTRACT_DIR" -type f -name gradlew \
+              -not -path '*/build/*' | sort
+          )
 
-          if [ -z "$WRAPPER" ]; then
-            echo "::error::gradlew was not found inside the Partner ZIP."
+          if [ "${#WRAPPERS[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one gradlew inside RideSaathi ZIP. Found: ${#WRAPPERS[@]}"
+            printf '%s\n' "${WRAPPERS[@]}"
             exit 1
           fi
 
+          WRAPPER="${WRAPPERS[0]}"
           PROJECT_DIR="$(dirname "$WRAPPER")"
 
           test -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties"
@@ -73,7 +73,7 @@ jobs:
           chmod +x "$WRAPPER"
 
           echo "ANDROID_PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Found Android project: $PROJECT_DIR"
+          echo "Found RideSaathi Android project: $PROJECT_DIR"
 
       - name: Configure Maven Central Mirror
         shell: bash
@@ -161,7 +161,7 @@ jobs:
         run: |
           set -uo pipefail
 
-          LOG_FILE="$GITHUB_WORKSPACE/partner-kotlin-compile.log"
+          LOG_FILE="$GITHUB_WORKSPACE/ridesaathi-kotlin-compile.log"
           RESULT=1
 
           for ATTEMPT in 1 2 3; do
@@ -199,8 +199,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BAATLY-Kotlin-Diagnostics-${{ github.run_number }}
-          path: ${{ github.workspace }}/partner-kotlin-compile.log
+          name: RideSaathi-Kotlin-Diagnostics-${{ github.run_number }}
+          path: ${{ github.workspace }}/ridesaathi-kotlin-compile.log
           if-no-files-found: warn
           retention-days: 14
 
@@ -249,7 +249,7 @@ jobs:
       - name: Upload APK and AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: BAATLY-Partner-${{ github.run_number }}
+          name: RideSaathi-${{ github.run_number }}
           path: |
             ${{ env.ANDROID_PROJECT_DIR }}/app/build/outputs/apk/release/*.apk
             ${{ env.ANDROID_PROJECT_DIR }}/app/build/outputs/bundle/release/*.aab
@@ -260,7 +260,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: BAATLY Partner ${{ github.ref_name }}
+          name: RideSaathi ${{ github.ref_name }}
           generate_release_notes: true
           files: |
             ${{ env.ANDROID_PROJECT_DIR }}/app/build/outputs/apk/release/*.apk
