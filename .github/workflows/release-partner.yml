@@ -39,7 +39,7 @@ jobs:
           set -Eeuo pipefail
 
           mapfile -t ZIP_FILES < <(
-            find "$GITHUB_WORKSPACE" -maxdepth 2 -type f -iname '*partner*.zip' \
+            find "$GITHUB_WORKSPACE" -maxdepth 2 -type f -iname 'RideSaathi-Android-Source.zip' \
               -not -path '*/.git/*' \
               -not -path '*/.partner-build-src/*' | sort
           )
