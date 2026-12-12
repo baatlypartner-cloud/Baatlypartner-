@@ -38,10 +38,10 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          SOURCE_ZIP="$GITHUB_WORKSPACE/RideSaathi-Android-Source-Permission-Fix.zip"
+          SOURCE_ZIP="$GITHUB_WORKSPACE/RideSaathi-Android-Source-Screen-Fix.zip"
 
           if [ ! -f "$SOURCE_ZIP" ]; then
-            echo "::error::Upload RideSaathi-Android-Source-Permission-Fix.zip to the repository root."
+            echo "::error::Upload RideSaathi-Android-Source-Screen-Fix.zip to the repository root."
             find "$GITHUB_WORKSPACE" -maxdepth 3 -type f -iname '*.zip' -not -path '*/.git/*' -print
             exit 1
           fi
